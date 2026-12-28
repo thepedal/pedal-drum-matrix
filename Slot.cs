@@ -49,7 +49,17 @@ namespace PedalDrumMatrix
                 _xfadeRemain = _xfadeLen;
                 _fx[(int)_active].Reset();
             }
+
+            // An idle slot is skipped by the machine's sample loop, so its
+            // smoothers do not run. Keep them on target here, which is where
+            // they would have settled, so a later Type change starts from the
+            // current knob positions.
+            if (IsIdle) { _amount = _amountTarget; _p1 = _p1Target; _mode = _modeTarget; }
         }
+
+        // True when the slot is None and no Type crossfade is in flight: Process
+        // would then change nothing, so the machine does not call it.
+        public bool IsIdle => _active == FxType.None && _xfadeRemain == 0;
 
         public void Process(ref float l, ref float r, float charMod)
         {

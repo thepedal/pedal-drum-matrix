@@ -15,7 +15,7 @@ namespace PedalDrumMatrix
                  Author = "thepedal", MaxTracks = 0)]
     public class PedalDrumMatrixMachine : IBuzzMachine
     {
-        internal const string Version = "1.4.0";
+        internal const string Version = "1.4.1";
         const int SLOTS = 6;
 
         // Right-click "About..." entry in the Machine View context menu.
@@ -47,6 +47,7 @@ namespace PedalDrumMatrix
         readonly OutputLimiter _limiter = new OutputLimiter();
         readonly AutoGain _autoGain = new AutoGain();
         readonly GlobalFeedback _feedback = new GlobalFeedback();
+        readonly int[] _liveSlots = new int[SLOTS];
         readonly Lfo _lfo = new Lfo();
         readonly float[] _envDepth = new float[SLOTS];
         readonly float[] _lfoDepth = new float[SLOTS];
@@ -422,6 +423,14 @@ namespace PedalDrumMatrix
             // any absolute-threshold stage (limiter, drive, soft-clip) is wildly
             // mis-scaled (the limiter crushes full-scale audio to silence).
             const float INV = 1f / 32768f, SCALE = 32768f;
+
+            // Slots set to None (with no Type crossfade in flight) do nothing, so
+            // leave them out of the sample loop. Idle state only changes in
+            // SetParams, which has already run for this block.
+            int liveCount = 0;
+            for (int s = 0; s < SLOTS; s++)
+                if (!_slots[s].IsIdle) _liveSlots[liveCount++] = s;
+
             for (int i = 0; i < n; i++)
             {
                 float inL = hasInput ? input[i].L * INV : 0f;
@@ -439,8 +448,9 @@ namespace PedalDrumMatrix
 
                 // serial rack: slot 0 → slot 5; Char modulated per slot by env + LFO
                 float lfoVal = _lfo.Next();
-                for (int s = 0; s < SLOTS; s++)
+                for (int k = 0; k < liveCount; k++)
                 {
+                    int s = _liveSlots[k];
                     float charMod = envMod * _envDepth[s] + lfoVal * _lfoDepth[s];
                     _slots[s].Process(ref l, ref r, charMod);
                 }

@@ -1,4 +1,4 @@
-# Pedal Drum Matrix — Handoff (v1.4.0)
+# Pedal Drum Matrix — Handoff (v1.4.1)
 
 A drum-centric multi-effect machine for ReBuzz, tailored to a Behringer BCR2000
 (6 dual-function rotary+push encoders). It replaces a former rig of ~15 machines
@@ -561,6 +561,13 @@ both-modes compute cheap), and fast `Sin` for the RingMod/LFO oscillators.
   via cached property-getter delegates (atomic int reads); 10 Hz DispatcherTimer
   repaints only on change. Mirrors the Buzz 1503 port's ReadoutGui. No parameter
   or DSP change — param count stays 49, songs load unchanged.
+- **v1.4.1** — idle slots are left out of the sample loop. `Slot.IsIdle` is true
+  when the slot is None and no Type crossfade is in flight; `Work()` builds the
+  list of live slots once per block (after `PushParamsToSlots`) and runs only
+  those. `SetParams` keeps an idle slot's Amount, Char and Mode smoothers on
+  target, since `Process` no longer advances them. No parameter or sound change:
+  param count stays 49 and songs load unchanged. Reviewed against ReBuzz 1853
+  (cached work order, NAudio 3.5): nothing else needed on the machine side.
 
 - A separate **Buzz 1503 port** (net48/x86) is maintained in its own repo.
 
